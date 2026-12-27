@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Instagram Follow Check by Maru",
+  "version": "1.8",
+  "description": "Quét và so sánh follower/following. Dữ liệu lưu trên máy.",
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "https://www.instagram.com/*",
+    "https://*.cdninstagram.com/*",
+    "https://*.fbcdn.net/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.instagram.com/*"
+      ],
+      "js": [
+        "content.js"
+      ]
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Mở dashboard"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
