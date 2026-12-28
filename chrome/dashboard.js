@@ -1,4 +1,4 @@
-let data = {}, current, picked, query = '';
+let data = {}, current, picked, query = '', forced = null;
 const nav = document.querySelector('nav'), main = document.querySelector('main');
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const when = t => new Date(t).toLocaleString('vi-VN');
@@ -48,6 +48,8 @@ function render() {
     oninput: e => { query = e.target.value.toLowerCase(); filter(); } });
   const bar = el('div', { className: 'bar' }, el('h2', {}, '@' + p.username), search, select,
     el('button', { onclick: () => downloadCSV(p, s) }, 'Xuất CSV'),
+    el('button', { disabled: i === 0, ariaPressed: String(forced === current + s.t), title: 'So với lần quét ngay trước, kể cả khi quét thiếu',
+      onclick: () => { forced = forced === current + s.t ? null : current + s.t; render(); } }, 'So sánh với lần trước'),
     el('button', { onclick: async () => {
       if (!confirm('Xóa lần quét này?')) return;
       p.scans.splice(i, 1);
@@ -62,11 +64,14 @@ function render() {
     const t = s.totals?.[k === 'followers' ? 0 : 1];
     return t != null ? `${k} thiếu ${t - s[k].length}` : `${k} không rõ tổng số`;
   }).join(', ');
-  const note = el('p', {}, short ? `Lần này ${short}, nên phần đó không được so sánh.` : 'Lần này quét đủ.');
+  const force = i > 0 && forced === current + s.t;
+  const note = el('p', {}, force
+    ? `Đang so với lần ngay trước. ${short ? `Lần này ${short}. ` : ''}Nếu lần nào quét thiếu, người bị sót có thể hiện nhầm là mới hoặc đã bỏ.`
+    : short ? `Lần này ${short}, nên phần đó không được so sánh. Bấm "So sánh với lần trước" nếu vẫn muốn xem.` : 'Lần này quét đủ.');
 
   const diff = (k, a, b) => {
-    const base = p.scans.slice(0, i).reverse().find(x => full(x, k));
-    const why = !full(s, k) ? 'Quét chưa đủ, không so sánh.' : !base ? 'Đây là mốc đủ đầu tiên.' : '';
+    const base = force ? p.scans[i - 1] : p.scans.slice(0, i).reverse().find(x => full(x, k));
+    const why = force ? '' : !full(s, k) ? 'Quét chưa đủ, không so sánh.' : !base ? 'Đây là mốc đủ đầu tiên.' : '';
     if (why) return [...part(a, null, 'add', why), ...part(b, null, 'del', why)];
     const since = 'Không có ai.';
     return [el('p', {}, 'So với ' + when(base.t)),
