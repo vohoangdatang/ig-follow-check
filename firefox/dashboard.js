@@ -40,7 +40,7 @@ function render() {
   if (!p) return main.replaceChildren(el('p', {}, 'Chưa có dữ liệu. Mở một profile Instagram rồi bấm Scan.'));
   let i = p.scans.findIndex(s => s.t === picked);
   if (i < 0) i = p.scans.length - 1;
-  const s = p.scans[i], prev = p.scans[i - 1];
+  const s = p.scans[i];
 
   const select = el('select', { onchange: e => { picked = Number(e.target.value); render(); } },
     ...p.scans.map((x, n) => el('option', { value: x.t, selected: n === i }, `Lần ${n + 1}: ${when(x.t)}`)).reverse());
@@ -56,14 +56,22 @@ function render() {
     } }, 'Xóa lần này'),
     el('button', { onclick: () => confirm('Xóa hết dữ liệu profile này?') && chrome.storage.local.remove(current) }, 'Xóa profile'));
 
-  const short = ['followers', 'following'].map((k, n) => s.totals?.[n] > s[k].length
-    ? `${k} thiếu ${s.totals[n] - s[k].length}` : '').filter(Boolean).join(', ');
-  const note = el('p', {}, (prev ? `So với lần quét ${when(prev.t)}.` : 'Đây là cột mốc đầu tiên.') +
-    (short ? ` Lần này ${short} so với số trên profile.` : ''));
+  // Chỉ so sánh danh sách đủ số: lần này đủ, và lấy lần đủ gần nhất trước đó
+  const full = (x, k) => { const t = x.totals?.[k === 'followers' ? 0 : 1]; return t != null && x[k].length >= t; };
+  const short = ['followers', 'following'].filter(k => !full(s, k)).map(k => {
+    const t = s.totals?.[k === 'followers' ? 0 : 1];
+    return t != null ? `${k} thiếu ${t - s[k].length}` : `${k} không rõ tổng số`;
+  }).join(', ');
+  const note = el('p', {}, short ? `Lần này ${short}, nên phần đó không được so sánh.` : 'Lần này quét đủ.');
 
-  const diff = (k, a, b) => prev ? [
-    ...part(a, minus(s[k], prev[k]), 'add'), ...part(b, minus(prev[k], s[k]), 'del')
-  ] : [...part(a, null, 'add', 'Cần quét thêm một lần.'), ...part(b, null, 'del', 'Cần quét thêm một lần.')];
+  const diff = (k, a, b) => {
+    const base = p.scans.slice(0, i).reverse().find(x => full(x, k));
+    const why = !full(s, k) ? 'Quét chưa đủ, không so sánh.' : !base ? 'Đây là mốc đủ đầu tiên.' : '';
+    if (why) return [...part(a, null, 'add', why), ...part(b, null, 'del', why)];
+    const since = 'Không có ai.';
+    return [el('p', {}, 'So với ' + when(base.t)),
+      ...part(a, minus(s[k], base[k]), 'add', since), ...part(b, minus(base[k], s[k]), 'del', since)];
+  };
   const cols = el('div', { className: 'cols' },
     el('section', {}, ...part('Following', s.following)),
     el('section', {}, ...part('Follower', s.followers)),
@@ -77,4 +85,20 @@ chrome.storage.onChanged.addListener(load);
 load();
 document.getElementById('toggle').onclick = e => {
   e.target.textContent = document.body.classList.toggle('nosnow') ? 'Bật tuyết' : 'Tắt tuyết';
+};
+
+const form = document.querySelector('#settings form'), retries = document.getElementById('retries');
+chrome.storage.local.get('settings').then(({ settings }) => {
+  if (settings?.retries == null) return;
+  form.elements.mode.value = 'manual';
+  retries.value = settings.retries;
+});
+retries.onfocus = () => form.elements.mode.value = 'manual';
+form.oninput = () => document.getElementById('saved').textContent = '';
+form.onsubmit = async e => {
+  e.preventDefault();
+  const n = form.elements.mode.value === 'manual' ? Math.min(10, Math.max(0, Math.round(Number(retries.value)))) : null;
+  await chrome.storage.local.set({ settings: { retries: n } });
+  if (n !== null) retries.value = n;
+  document.getElementById('saved').textContent = 'Đã áp dụng cho lần scan sau.';
 };

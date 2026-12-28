@@ -92,27 +92,33 @@ async function findProfile(name) {
     following_count: info_?.following_count ?? found.following ?? pageCount(name, 'following') } };
 }
 
-async function list(id, kind, total) {
+async function list(id, kind, total, manual) {
   const seen = new Map();
-  // Gộp nhiều lượt: mỗi lượt Instagram có thể bỏ sót người khác nhau
-  const sizes = [50, 100, 25];
-  for (let pass = 0; pass < sizes.length; pass++) {
-    if (total !== undefined ? seen.size >= total && pass > 0 : pass > 1) break;
-    let max = '';
+  const sizes = [50, 100, 25]; // đổi cỡ trang vì mỗi lượt có thể sót người khác nhau
+  // Tự động: dưới 100 người không quét bù, cứ thêm 100 người thì thêm 1 lần
+  const retries = manual ?? (total === undefined ? 1 : Math.min(10, Math.floor(total / 100)));
+  for (let pass = 0; pass <= retries; pass++) {
+    if (pass && seen.size >= total) break;
+        let max = '';
     const cursors = new Set();
-    do {
-      cursors.add(max);
-      const d = await request(`/api/v1/friendships/${id}/${kind}/?count=${sizes[pass]}` +
-        (max ? '&max_id=' + encodeURIComponent(max) : '') +
-        (kind === 'followers' && pass !== 1 ? '&search_surface=follow_list_page' : ''));
-      for (const u of d.users || []) {
-        const uid = String(u.pk ?? u.id);
-        seen.set(uid, [uid, u.username, u.full_name || '', u.profile_pic_url || '']);
-      }
-      info.textContent = `${kind}: ${seen.size}/${total ?? '?'}` + (pass ? ' (quét bù)' : '');
-      max = d.next_max_id ? String(d.next_max_id) : '';
-      await sleep(1500 + Math.random() * 1500);
-    } while (max && !cursors.has(max));
+    try {
+      do {
+        cursors.add(max);
+        const d = await request(`/api/v1/friendships/${id}/${kind}/?count=${sizes[pass % 3]}` +
+          (max ? '&max_id=' + encodeURIComponent(max) : '') +
+          (kind === 'followers' && pass % 2 === 0 ? '&search_surface=follow_list_page' : ''));
+        for (const u of d.users || []) {
+          const uid = String(u.pk ?? u.id);
+          seen.set(uid, [uid, u.username, u.full_name || '', u.profile_pic_url || '']);
+        }
+        info.textContent = `${kind}: ${seen.size}/${total ?? '?'}` + (pass ? ` (quét bù ${pass}/${retries})` : '');
+        max = d.next_max_id ? String(d.next_max_id) : '';
+        await sleep(1500 + Math.random() * 1500);
+      } while (max && !cursors.has(max));
+    } catch (e) {
+      if (stop || pass === 0) throw e;
+      break; // lỗi ở lượt quét bù: giữ phần đã lấy được
+    }
   }
   return [...seen.values()];
 }
@@ -125,15 +131,16 @@ async function scan() {
   info.textContent = 'Đang lấy thông tin…';
   try {
     const { id, user } = await findProfile(name);
-    const followers = await list(id, 'followers', user.follower_count);
-    const following = await list(id, 'following', user.following_count);
+    const manual = (await chrome.storage.local.get('settings')).settings?.retries ?? null;
+    const followers = await list(id, 'followers', user.follower_count, manual);
+    const following = await list(id, 'following', user.following_count, manual);
     const totals = [user.follower_count, user.following_count];
     const summary = `${followers.length}/${totals[0] ?? '?'} follower, ${following.length}/${totals[1] ?? '?'} following`;
     const key = 'p:' + id;
     const old = (await chrome.storage.local.get(key))[key] || { scans: [] };
     old.scans.push({ t: Date.now(), followers, following, totals: totals.map(x => x ?? null) });
     await chrome.storage.local.set({ [key]: { ...old, username: name, name: user.full_name } });
-    info.textContent = `Đã lưu: ${summary}`;
+    info.textContent = `Đã lưu: ${summary}` + (followers.length >= totals[0] && following.length >= totals[1] ? '' : '. Danh sách thiếu sẽ không được so sánh.');
   } catch (e) {
     info.textContent = e.message + ' Chưa lưu gì.';
   } finally { busy = false; btn.textContent = 'Scan profile này'; }

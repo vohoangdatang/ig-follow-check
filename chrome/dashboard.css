@@ -35,3 +35,7 @@ section a:hover{background:#ffffff10}
 span.t{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 small{display:block;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
 p{margin:0;color:var(--mute);text-align:center}section p{padding:10px}
+#settings{position:relative;z-index:2;align-self:center;text-align:center;margin-top:10px;max-width:560px;flex:none}
+#settings summary{display:inline-block;list-style:none;cursor:pointer;border:1px solid var(--gold);border-radius:20px;padding:6px 14px;color:var(--gold)}
+#settings form{margin-top:8px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;text-align:left;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#settings label,#settings small{flex:0 0 100%}#retries{width:80px;margin-left:8px}

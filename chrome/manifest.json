@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Instagram Follow Check by Maru",
-  "version": "1.8",
+  "version": "1.10",
   "description": "Quét và so sánh follower/following. Dữ liệu lưu trên máy.",
   "permissions": [
     "storage",

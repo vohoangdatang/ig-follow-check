@@ -1,3 +1,9 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><title>Dashboard Instagram</title><link rel="icon" href="icons/icon48.png"><link rel="stylesheet" href="dashboard.css"></head>
-<body><div id="lights"></div><div class="snow"></div><div class="snow"></div><button id="toggle">Tắt tuyết</button><nav></nav><main></main><script src="dashboard.js"></script></body></html>
+<body><div id="lights"></div><div class="snow"></div><div class="snow"></div><button id="toggle">Tắt tuyết</button><nav></nav>
+<details id="settings"><summary>⚙ Cài đặt quét</summary><form>
+<label><input type="radio" name="mode" value="auto" checked> Tự động: dưới 100 người không quét bù, mỗi 100 người thêm 1 lần (tối đa 10)</label>
+<label><input type="radio" name="mode" value="manual"> Tự nhập số lần quét bù <input type="number" id="retries" min="0" max="10" step="1" value="0" required></label>
+<small>Càng nhiều follower/following thì nhập càng cao. Quét bù nhiều sẽ lâu hơn và dễ bị Instagram giới hạn.</small>
+<button type="submit">Áp dụng</button> <span id="saved" role="status"></span>
+</form></details><main></main><script src="dashboard.js"></script></body></html>

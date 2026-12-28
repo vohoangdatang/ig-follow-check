@@ -1,4 +1,4 @@
-# Instagram Follow Check by Maru (1.8)
+# Instagram Follow Check by Maru (1.10)
 
 Tiện ích trình duyệt: quét follower/following của profile bạn xem được, rồi so sánh giữa các lần quét. Dữ liệu chỉ lưu trên máy.
 
@@ -8,10 +8,19 @@ Tiện ích trình duyệt: quét follower/following của profile bạn xem đ�
 ## Sử dụng
 Mở một profile Instagram, bấm **Scan profile này**. Bấm icon tiện ích để mở dashboard.
 
+Trong dashboard, mục **Cài đặt quét** chọn số lần quét bù. Càng nhiều lần thì càng lâu.
+
 ## Lưu ý
 Dùng API không chính thức của Instagram. Quét nhiều có thể khiến tài khoản bị hạn chế, và danh sách có thể thiếu vài người.
 
 ## Lịch sử thay đổi
+
+### 1.10
+- Thêm Cài đặt quét trong dashboard: tự động theo số người, hoặc nhập số lần quét bù từ 0 đến 10.
+
+### 1.9
+- Chỉ so sánh follower/following khi quét đủ số, với lần đủ gần nhất trước đó.
+- Quét bù nhiều lượt hơn, lỗi ở lượt bù vẫn giữ phần đã lấy được.
 
 ### 1.8
 - Thêm phiên bản cho Firefox.
